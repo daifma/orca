@@ -23,6 +23,8 @@ export type LinkPreviewResourceRequest = {
   maxBytes: number
   signal: AbortSignal
   lookup?: LookupFunction
+  /** Refuse every cleartext hop, redirects included. */
+  httpsOnly?: boolean
 }
 
 type Hop =
@@ -36,6 +38,9 @@ export async function fetchLinkPreviewResource(
 ): Promise<LinkPreviewResource | null> {
   let url = linkPreviewTarget(target)
   for (let redirects = 0; url; redirects++) {
+    if (request.httpsOnly && url.protocol !== 'https:') {
+      return null
+    }
     const hop = await requestOnce(url, request)
     if (hop?.kind !== 'redirect') {
       return hop?.resource ?? null
